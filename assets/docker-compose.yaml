@@ -1,0 +1,11 @@
+services:
+  spaceplayer-assets:
+    image: nginx:alpine
+    container_name: spaceplayer-assets
+    restart: unless-stopped
+
+    ports:
+      - "8088:80"
+
+    volumes:
+      - /srv/spaceplayer-assets:/usr/share/nginx/html:ro

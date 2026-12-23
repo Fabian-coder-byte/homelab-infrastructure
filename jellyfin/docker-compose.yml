@@ -1,0 +1,68 @@
+services:
+  jellyfin:
+    image: jellyfin/jellyfin
+    container_name: jellyfin
+    restart: unless-stopped
+
+    ports:
+      - "8096:8096"
+
+    environment:
+      TZ: Europe/Rome
+
+    devices:
+      - /dev/dri:/dev/dri
+
+    group_add:
+      - "993"
+      - "44"
+
+    volumes:
+      - type: bind
+        source: /mnt/storage1/.spaceplayer-mount-ready
+        target: /run/spaceplayer-mount-storage1
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./config:/config
+      - ./cache:/cache
+      - type: bind
+        source: /mnt/storage1/media/movies
+        target: /media/movies
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/media/tv-shows
+        target: /media/tv-shows
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/media/cartoon-shows
+        target: /media/cartoon-shows
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/media/cartoon-movies
+        target: /media/cartoon-movies
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/media/documentary
+        target: /media/documentary
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/media/youtube/shows
+        target: /media/youtube
+        read_only: true
+        bind:
+          create_host_path: false
+
+    networks:
+      - media-net
+
+
+networks:
+  media-net:
+    external: true
+

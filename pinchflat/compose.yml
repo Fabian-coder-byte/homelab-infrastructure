@@ -1,0 +1,25 @@
+services:
+  pinchflat:
+    image: ghcr.io/kieraneglin/pinchflat:latest
+    container_name: pinchflat
+    restart: unless-stopped
+
+    user: "1000:1003"
+
+    environment:
+      TZ: Europe/Rome
+      UMASK: "002"
+      BASIC_AUTH_USERNAME: ${PINCHFLAT_USERNAME}
+      BASIC_AUTH_PASSWORD: ${PINCHFLAT_PASSWORD}
+
+    ports:
+      - "${TAILSCALE_IP}:8945:8945"
+
+    volumes:
+      - /srv/docker/pinchflat/config:/config
+      - type: bind
+        source: /mnt/storage1/media/youtube
+        target: /downloads
+        bind:
+          create_host_path: false
+

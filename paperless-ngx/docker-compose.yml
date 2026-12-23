@@ -1,0 +1,98 @@
+name: paperless-ngx
+
+services:
+  broker:
+    networks: [backend]
+    image: docker.io/library/redis:8
+    container_name: paperless-redis
+    restart: unless-stopped
+    volumes:
+      - redisdata:/data
+
+  db:
+    networks: [backend]
+    image: postgres:17.12-trixie
+    container_name: paperless-db
+    restart: unless-stopped
+    volumes:
+      - migration-db:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${PAPERLESS_DB_NAME}
+      POSTGRES_USER: ${PAPERLESS_DB_USER}
+      POSTGRES_PASSWORD: ${PAPERLESS_DB_PASSWORD}
+
+  webserver:
+    networks: [default, backend]
+    image: ghcr.io/paperless-ngx/paperless-ngx:latest
+    container_name: paperless-webserver
+    restart: unless-stopped
+    depends_on:
+      - db
+      - broker
+    ports:
+      - "8025:8000"
+    volumes:
+      - type: bind
+        source: /mnt/storage1/.spaceplayer-mount-ready
+        target: /run/spaceplayer-mount-storage1
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/appdata/paperless/data
+        target: /usr/src/paperless/data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/appdata/paperless/media
+        target: /usr/src/paperless/media
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/appdata/paperless/export
+        target: /usr/src/paperless/export
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/appdata/paperless/consume
+        target: /usr/src/paperless/consume
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/appdata/paperless/trash
+        target: /usr/src/paperless/trash
+        bind:
+          create_host_path: false
+    environment:
+      PAPERLESS_REDIS: redis://broker:6379
+      PAPERLESS_DBHOST: db
+      PAPERLESS_DBNAME: ${PAPERLESS_DB_NAME}
+      PAPERLESS_DBUSER: ${PAPERLESS_DB_USER}
+      PAPERLESS_DBPASS: ${PAPERLESS_DB_PASSWORD}
+
+      PAPERLESS_SECRET_KEY: ${PAPERLESS_SECRET_KEY}
+      PAPERLESS_ADMIN_USER: ${PAPERLESS_ADMIN_USER}
+      PAPERLESS_ADMIN_PASSWORD: ${PAPERLESS_ADMIN_PASSWORD}
+      PAPERLESS_ADMIN_MAIL: ${PAPERLESS_ADMIN_MAIL}
+
+      PAPERLESS_URL: http://spaceplayer98:8025
+      PAPERLESS_TIME_ZONE: Europe/Rome
+      PAPERLESS_OCR_LANGUAGE: ita+eng
+      PAPERLESS_FILENAME_FORMAT: "{created_year}/{correspondent}/{title}"
+
+      USERMAP_UID: 1000
+      USERMAP_GID: 1000
+
+volumes:
+  migration-db:
+    external: true
+    name: migration-amd64-paperless-ngx-database
+  pgdata:
+  redisdata:
+    external: true
+    name: paperless-ngx_redisdata
+
+networks:
+  default: {}
+  backend:
+    internal: true

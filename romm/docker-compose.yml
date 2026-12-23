@@ -1,0 +1,50 @@
+services:
+  romm:
+    image: rommapp/romm:5.5.2
+    container_name: romm
+    restart: unless-stopped
+
+    environment:
+      TZ: Europe/Rome
+      DB_HOST: romm-db
+      DB_NAME: romm
+      DB_USER: romm-user
+      DB_PASSWD: ${DB_PASSWORD}
+      ROMM_AUTH_SECRET_KEY: ${ROMM_AUTH_SECRET_KEY}
+      HASHEOUS_API_ENABLED: "true"
+      SCAN_WORKERS: "2"
+
+    volumes:
+      - ./resources:/romm/resources
+      - ./redis-data:/redis-data
+      - ./assets:/romm/assets
+      - ./config:/romm/config
+      - /mnt/storage1/appdata/romm:/romm/library
+
+    ports:
+      - "8099:8080"
+
+    depends_on:
+      romm-db:
+        condition: service_healthy
+
+  romm-db:
+    image: mariadb:11.4
+    container_name: romm-db
+    restart: unless-stopped
+
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: romm
+      MARIADB_USER: romm-user
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+
+    volumes:
+      - ./database:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 5

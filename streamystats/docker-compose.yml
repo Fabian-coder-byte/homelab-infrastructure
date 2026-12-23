@@ -1,0 +1,29 @@
+services:
+  streamystats:
+    image: ghcr.io/fredrikburmester/streamystats-aio:latest
+    container_name: streamystats
+    restart: unless-stopped
+
+    ports:
+      - "3035:3000"
+
+    env_file:
+      - .env
+
+    environment:
+      NODE_ENV: production
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+
+    volumes:
+      - ./data:/var/lib/postgresql/data
+
+    networks:
+      - media-net
+
+    stop_grace_period: 60s
+
+
+networks:
+  media-net:
+    external: true

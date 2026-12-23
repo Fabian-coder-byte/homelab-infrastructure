@@ -1,0 +1,45 @@
+services:
+  db:
+    networks: [backend]
+    container_name: airtrail_db
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE_NAME}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - type: bind
+        source: /mnt/storage1/.spaceplayer-mount-ready
+        target: /run/spaceplayer-mount-storage1
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/appdata/airtrail/db
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  airtrail:
+    networks: [default, backend]
+    container_name: airtrail
+    image: johly/airtrail:latest
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "${AIRTRAIL_PORT:-8021}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+networks:
+  default: {}
+  backend:
+    internal: true

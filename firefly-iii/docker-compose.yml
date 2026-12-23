@@ -1,0 +1,117 @@
+services:
+  app:
+    image: fireflyiii/core:latest
+    container_name: firefly-iii
+    restart: unless-stopped
+    stop_signal: SIGINT
+
+    ports:
+      - "${TAILSCALE_IP}:8290:8080"
+
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY}
+      APP_URL: ${APP_URL}
+      TZ: ${TZ}
+      DEFAULT_LANGUAGE: it_IT
+      DEFAULT_LOCALE: it_IT
+
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+
+      STATIC_CRON_TOKEN: ${STATIC_CRON_TOKEN}
+
+    volumes:
+      - firefly_upload:/var/www/html/storage/upload
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    networks:
+      - firefly
+
+
+  db:
+    image: mariadb:lts
+    container_name: firefly-db
+    restart: unless-stopped
+
+    environment:
+      TZ: ${TZ}
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+
+    volumes:
+      - firefly_db:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+    networks:
+      - firefly
+
+
+  importer:
+    image: fireflyiii/data-importer:latest
+    container_name: firefly-importer
+    restart: unless-stopped
+
+    ports:
+      - "${TAILSCALE_IP}:8291:8080"
+
+    environment:
+      TZ: ${TZ}
+      FIREFLY_III_URL: http://app:8080
+      VANITY_URL: ${APP_URL}
+
+    depends_on:
+      - app
+
+    networks:
+      - firefly
+
+
+  cron:
+    image: alpine:3
+    container_name: firefly-cron
+    restart: unless-stopped
+    init: true
+
+    environment:
+      TZ: ${TZ}
+      STATIC_CRON_TOKEN: ${STATIC_CRON_TOKEN}
+
+    command:
+      - sh
+      - -c
+      - |
+        apk add --no-cache tzdata
+        ln -sf /usr/share/zoneinfo/$$TZ /etc/localtime
+        echo "0 3 * * * wget -qO- http://app:8080/api/v1/cron/$$STATIC_CRON_TOKEN; echo" | crontab -
+        exec crond -f -L /dev/stdout
+
+    depends_on:
+      - app
+
+    networks:
+      - firefly
+
+
+networks:
+  firefly:
+    driver: bridge
+
+volumes:
+  firefly_upload:
+  firefly_db:

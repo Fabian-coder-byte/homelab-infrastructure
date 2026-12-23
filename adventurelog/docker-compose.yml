@@ -1,0 +1,62 @@
+services:
+  web:
+    networks: [default]
+    image: ghcr.io/seanmorley15/adventurelog-frontend:latest
+    container_name: adventurelog-frontend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - PUBLIC_SERVER_URL=${PUBLIC_SERVER_URL}
+      - ORIGIN=${ORIGIN}
+      - BODY_SIZE_LIMIT=${BODY_SIZE_LIMIT}
+    ports:
+      - "${FRONTEND_PORT:-8015}:3000"
+    depends_on:
+      - server
+
+  server:
+    networks: [default, backend]
+    image: ghcr.io/seanmorley15/adventurelog-backend:latest
+    container_name: adventurelog-backend
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${BACKEND_PORT:-8016}:80"
+    depends_on:
+      - db
+    volumes:
+      - type: bind
+        source: /mnt/storage1/.spaceplayer-mount-ready
+        target: /run/spaceplayer-mount-storage1
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/appdata/adventurelog/media
+        target: /code/media
+        bind:
+          create_host_path: false
+
+  db:
+    networks: [backend]
+    image: imresamu/postgis:15-3.3-alpine3.21
+    container_name: adventurelog-db
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - type: bind
+        source: /mnt/storage1/.spaceplayer-mount-ready
+        target: /run/spaceplayer-mount-storage1
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/appdata/adventurelog/postgres
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+
+networks:
+  default: {}
+  backend:
+    internal: true

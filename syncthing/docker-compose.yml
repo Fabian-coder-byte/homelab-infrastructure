@@ -1,0 +1,33 @@
+services:
+  syncthing:
+    image: syncthing/syncthing:latest
+    container_name: syncthing
+    hostname: raspberry-syncthing
+    restart: unless-stopped
+    ports:
+      - "8384:8384"
+      - "22000:22000/tcp"
+      - "22000:22000/udp"
+      - "21027:21027/udp"
+    volumes:
+      - state:/var/syncthing
+      - type: bind
+        source: /mnt/storage1/.spaceplayer-mount-ready
+        target: /run/spaceplayer-mount-storage1
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./config:/var/syncthing/config
+      - type: bind
+        source: /mnt/storage1/sync
+        target: /var/syncthing/sync
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/notes
+        target: /var/syncthing/notes
+        bind:
+          create_host_path: false
+
+volumes:
+  state: {}

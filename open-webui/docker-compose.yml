@@ -1,0 +1,16 @@
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:slim
+    container_name: open-webui
+    restart: unless-stopped
+
+    ports:
+      - "8101:8080"
+
+    volumes:
+      - ./data:/app/backend/data
+
+    environment:
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY}
+      WEBUI_AUTH: "true"
+

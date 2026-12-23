@@ -1,0 +1,24 @@
+services:
+  stirling-pdf:
+    image: stirlingtools/stirling-pdf:latest
+    container_name: stirling-pdf
+    restart: unless-stopped
+
+    ports:
+      - "8100:8080"
+
+    volumes:
+      - ./configs:/configs
+      - ./logs:/logs
+      - ./customFiles:/customFiles
+      - ./pipeline:/pipeline
+      - ./storage:/storage
+      - ./tessdata:/usr/share/tessdata
+
+    environment:
+      SECURITY_ENABLELOGIN: "true"
+      SYSTEM_DEFAULTLOCALE: "it-IT"
+      PUID: "1000"
+      PGID: "1000"
+
+    mem_limit: 4g

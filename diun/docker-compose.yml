@@ -1,0 +1,18 @@
+services:
+  diun:
+    image: crazymax/diun:4.30.0
+    container_name: diun
+    hostname: spaceplayer98-hp
+    command: serve
+    restart: unless-stopped
+
+    volumes:
+      - ./data:/data
+      - ./diun.yml:/diun.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./secrets/telegram_token:/run/secrets/telegram_token:ro
+
+    environment:
+      TZ: Europe/Rome
+      LOG_LEVEL: info
+      LOG_JSON: "false"

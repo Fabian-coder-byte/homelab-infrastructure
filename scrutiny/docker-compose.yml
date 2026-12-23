@@ -1,0 +1,26 @@
+services:
+  scrutiny:
+    image: ghcr.io/analogj/scrutiny:v0.9.3-omnibus
+    container_name: scrutiny
+    restart: unless-stopped
+
+    cap_add:
+      - SYS_RAWIO
+      - SYS_ADMIN
+
+    ports:
+      - "8097:8080"
+
+    volumes:
+      - /run/udev:/run/udev:ro
+      - ./config:/opt/scrutiny/config
+      - ./influxdb:/opt/scrutiny/influxdb
+
+    devices:
+      - /dev/sda:/dev/sda
+      - /dev/sdb:/dev/sdb
+      - /dev/nvme0:/dev/nvme0
+
+    environment:
+      TZ: Europe/Rome
+      COLLECTOR_CRON_SCHEDULE: "0 */6 * * *"

@@ -1,0 +1,56 @@
+services:
+  gitea-db:
+    image: postgres:16-alpine
+    container_name: gitea-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - type: bind
+        source: /mnt/storage1/.spaceplayer-mount-ready
+        target: /run/spaceplayer-mount-storage1
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/gitea/postgres
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+
+  gitea:
+    image: docker.gitea.com/gitea:1.26.2
+    container_name: gitea
+    restart: unless-stopped
+    depends_on:
+      - gitea-db
+    environment:
+      USER_UID: 1000
+      USER_GID: 1000
+      GITEA__database__DB_TYPE: postgres
+      GITEA__database__HOST: ${GITEA__database__HOST}
+      GITEA__database__NAME: ${GITEA__database__NAME}
+      GITEA__database__USER: ${GITEA__database__USER}
+      GITEA__database__PASSWD: ${GITEA__database__PASSWD}
+      GITEA__server__DOMAIN: ${GITEA__server__DOMAIN}
+      GITEA__server__ROOT_URL: ${GITEA__server__ROOT_URL}
+      GITEA__server__SSH_PORT: ${GITEA__server__SSH_PORT}
+    volumes:
+      - type: bind
+        source: /mnt/storage1/.spaceplayer-mount-ready
+        target: /run/spaceplayer-mount-storage1
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/gitea/data
+        target: /data
+        bind:
+          create_host_path: false
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      - "3003:3000"
+      - "222:22"

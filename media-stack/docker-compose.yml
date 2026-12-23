@@ -1,0 +1,217 @@
+services:
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: mediastack-prowlarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Rome
+    volumes:
+      - ./config/prowlarr:/config
+    ports:
+      - 9696:9696
+    networks:
+      - media-net
+    restart: unless-stopped
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: mediastack-sonarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Rome
+    volumes:
+      - type: bind
+        source: /mnt/storage1/.spaceplayer-mount-ready
+        target: /run/spaceplayer-mount-storage1
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./config/sonarr:/config
+      - type: bind
+        source: /mnt/storage1/downloads/torrents
+        target: /downloads
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/downloads/pc-download
+        target: /pc-download
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/media/tv-shows
+        target: /tv-shows
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/media/cartoon-shows
+        target: /cartoon-shows
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/media/documentary
+        target: /documentary
+        bind:
+          create_host_path: false
+    ports:
+      - 8989:8989
+    networks:
+      - media-net
+    restart: unless-stopped
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: mediastack-radarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Rome
+    volumes:
+      - type: bind
+        source: /mnt/storage1/.spaceplayer-mount-ready
+        target: /run/spaceplayer-mount-storage1
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./config/radarr:/config
+      - type: bind
+        source: /mnt/storage1/downloads/torrents
+        target: /downloads
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/downloads/pc-download
+        target: /pc-download
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/media/movies
+        target: /movies
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/media/cartoon-movies
+        target: /cartoon-movies
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/media/documentary
+        target: /documentary
+        bind:
+          create_host_path: false
+    ports:
+      - 7878:7878
+    networks:
+      - media-net
+    restart: unless-stopped
+
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: mediastack-bazarr
+    environment:
+      - PUID=1000
+      - PGID=1003
+      - TZ=Europe/Rome
+    volumes:
+      - type: bind
+        source: /mnt/storage1/.spaceplayer-mount-ready
+        target: /run/spaceplayer-mount-storage1
+        read_only: true
+        bind:
+          create_host_path: false
+      - /srv/docker/media-stack/config/bazarr:/config
+      # Percorsi identici a Sonarr
+      - type: bind
+        source: /mnt/storage1/media/tv-shows
+        target: /tv-shows
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/media/cartoon-shows
+        target: /cartoon-shows
+        bind:
+          create_host_path: false
+      # Percorsi identici a Radarr
+      - type: bind
+        source: /mnt/storage1/media/movies
+        target: /movies
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/media/cartoon-movies
+        target: /cartoon-movies
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/media/documentary
+        target: /documentary
+        bind:
+          create_host_path: false
+    ports:
+      - "6767:6767"
+    networks:
+      - media-net
+    restart: unless-stopped
+
+  lidarr:
+    image: lscr.io/linuxserver/lidarr:latest
+    container_name: mediastack-lidarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Rome
+    volumes:
+      - type: bind
+        source: /mnt/storage1/.spaceplayer-mount-ready
+        target: /run/spaceplayer-mount-storage1
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./config/lidarr:/config
+      - type: bind
+        source: /mnt/storage1/media/music
+        target: /music
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/downloads/torrents
+        target: /downloads
+        bind:
+          create_host_path: false
+    ports:
+      - "8686:8686"
+    restart: unless-stopped
+    networks:
+      - media-net
+
+  jellyseerr:
+    image: fallenbagel/jellyseerr:latest
+    container_name: mediastack-jellyseerr
+    environment:
+      - LOG_LEVEL=info
+      - TZ=Europe/Rome
+    volumes:
+      - ./config/jellyseerr:/app/config
+    ports:
+      - 5055:5055
+    networks:
+      - media-net
+    restart: unless-stopped
+
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    environment:
+      - LOG_LEVEL=info
+      - LOG_HTML=false
+      - TZ=Europe/Rome
+    ports:
+      - "127.0.0.1:8191:8191"
+    networks:
+      - media-net
+    restart: unless-stopped
+
+networks:
+  media-net:
+    external: true

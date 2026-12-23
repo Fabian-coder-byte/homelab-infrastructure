@@ -1,0 +1,13 @@
+services:
+  dockge:
+    image: louislam/dockge:latest
+    container_name: dockge
+    restart: unless-stopped
+    ports:
+      - "8024:5001"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/app/data
+      - /srv/docker:/srv/docker
+    environment:
+      DOCKGE_STACKS_DIR: /srv/docker

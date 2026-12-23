@@ -1,0 +1,78 @@
+services:
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+
+    cap_add:
+      - NET_ADMIN
+
+    devices:
+      - /dev/net/tun:/dev/net/tun
+
+    environment:
+      - TZ=Europe/Rome
+
+      # Da compilare in base al provider VPN
+      - VPN_SERVICE_PROVIDER=surfshark
+      - VPN_TYPE=openvpn
+      - OPENVPN_USER=${SURFSHARK_USER}
+      - OPENVPN_PASSWORD=${SURFSHARK_PASSWORD}
+      # Server Surfshark
+      - SERVER_COUNTRIES=Italy
+      - OPENVPN_PROTOCOL=udp
+      # WebUI qBittorrent
+      - FIREWALL_INPUT_PORTS=8081
+    volumes:
+      - /srv/docker/gluetun:/gluetun
+
+    ports:
+      # La WebUI viene pubblicata da Gluetun
+      - "8081:8081"
+
+    networks:
+      - media-net
+
+    restart: unless-stopped
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+
+    # qBittorrent utilizza interamente la connessione di Gluetun
+    network_mode: "service:gluetun"
+
+    depends_on:
+      gluetun:
+        condition: service_healthy
+
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Rome
+      - WEBUI_PORT=8081
+      - TORRENTING_PORT=6881
+
+    volumes:
+      - type: bind
+        source: /mnt/storage1/.spaceplayer-mount-ready
+        target: /run/spaceplayer-mount-storage1
+        read_only: true
+        bind:
+          create_host_path: false
+      - /srv/docker/qbittorrent/config:/config
+      - type: bind
+        source: /mnt/storage1/downloads/torrents
+        target: /downloads
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/media
+        target: /media
+        bind:
+          create_host_path: false
+
+    restart: unless-stopped
+
+networks:
+  media-net:
+    external: true

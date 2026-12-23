@@ -1,0 +1,33 @@
+# Ignora tutto per impostazione predefinita
+/*
+
+# File principali del repository
+!/.gitignore
+!/README.md
+
+# Consenti le directory di primo livello
+!/*/
+
+# Ignora tutto il contenuto dei servizi
+/*/*
+
+# Includi solamente le configurazioni Compose
+!/*/docker-compose.yml
+!/*/docker-compose.yaml
+!/*/compose.yml
+!/*/compose.yaml
+
+# Template delle variabili d'ambiente
+!/*/.env.example
+
+# Documentazione dei servizi
+!/*/README.md
+
+# Escludi directory temporanee e progetti separati
+/.migration-*/
+/migration-prep/
+/migration-backup/
+/projects/
+
+# Repository Git indipendenti
+/marlin-search/

@@ -1,0 +1,53 @@
+services:
+  nextcloud-db:
+    networks: [backend]
+    image: mariadb:11.8.8
+    container_name: nextcloud-db
+    restart: unless-stopped
+    command: --transaction-isolation=READ-COMMITTED --binlog-format=ROW
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+    volumes:
+      - migration-db:/var/lib/mysql
+
+  nextcloud:
+    networks: [default, backend]
+    image: nextcloud:33.0.5
+    container_name: nextcloud
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - nextcloud-db
+    environment:
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_HOST: ${MYSQL_HOST}
+      NEXTCLOUD_DATA_DIR: /var/www/html/data
+    volumes:
+      - type: bind
+        source: /mnt/storage1/.spaceplayer-mount-ready
+        target: /run/spaceplayer-mount-storage1
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./html:/var/www/html
+      - type: bind
+        source: /mnt/storage1/appdata/nextcloud/data
+        target: /var/www/html/data
+        bind:
+          create_host_path: false
+
+networks:
+  default: {}
+  backend:
+    internal: true
+
+volumes:
+  migration-db:
+    external: true
+    name: migration-amd64-nextcloud-database

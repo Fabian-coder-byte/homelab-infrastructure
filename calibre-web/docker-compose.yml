@@ -1,0 +1,35 @@
+
+services:
+  calibre-web-automated:
+    image: crocodilestick/calibre-web-automated:latest
+    container_name: calibre-web-automated
+
+    environment:
+      - PUID=1000
+      - PGID=1003
+      - TZ=Europe/Rome
+
+    volumes:
+      - type: bind
+        source: /mnt/storage1/.spaceplayer-mount-ready
+        target: /run/spaceplayer-mount-storage1
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./config-automated:/config
+      - type: bind
+        source: /mnt/storage1/books/calibre
+        target: /calibre-library
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /mnt/storage1/books/incoming
+        target: /cwa-book-ingest
+        bind:
+          create_host_path: false
+
+    ports:
+      - "8086:8083"
+
+    restart: unless-stopped
+
